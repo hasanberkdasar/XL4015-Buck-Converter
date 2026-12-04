@@ -1,0 +1,31 @@
+* XL4015 Buck Converter Rev 2.0 - Worst-Case Input RPP (-24V->+24V) & +42V Load-Dump Surge
+* Verifies F1 (4A) + Q1 (AOD409) + D1 (12V Zener) + R1 (100k) + CR1 (SMBJ30A) protect XL4015E1 (40V max)
+* Run: LTspice.exe -b -ascii xl4015_protection_wc.cir
+
+* Input sequence:
+*   0.0 - 2.0 ms : -24 V reverse polarity
+*   2.0 - 5.0 ms : +24 V normal operation (3 A load equivalent -> 8 Ohm at VIN)
+*   5.0 - 7.0 ms : +42 V ISO load-dump / inductive surge (0.5 Ohm source impedance)
+*   7.0 - 9.0 ms : +24 V recovery
+V_raw src_unreg 0 PWL(0 -24 1.98m -24 2.02m 24 4.98m 24 5.05m 42 6.0m 42 6.1m 24 9m 24)
+R_src src_unreg vin_raw 0.5
+R_f1 vin_raw vin_fused 0.030
+M_q1 vin_fused q1_g vin_prot vin_prot AOD409_MOD
+D_d1 q1_g vin_prot BZT52C12
+R_r1 q1_g 0 100k
+D_cr1 0 vin_prot SMBJ30A
+C_c2 vin_prot 0 220u IC=0
+C_c3 vin_prot 0 20u IC=0
+R_buck_eq vin_prot 0 8.0
+
+.model AOD409_MOD PMOS(Level=1 Vto=-2.2 Kp=18 Rd=0.020 Rs=0.015 Cgdmax=400p Cgs=1.2n)
+.model BZT52C12 D(Is=1e-12 Rs=1.5 Bv=12.0 Ibv=5m)
+.model SMBJ30A D(Is=1e-12 Rs=0.12 Bv=33.3 Ibv=1m Cjo=450p)
+
+.step temp list -40 25 85
+.tran 0 9m 0 500n
+.meas tran i_fuse_rev MAX abs(I(R_f1)) FROM 0.2m TO 1.9m
+.meas tran vprot_rev MIN V(vin_prot) FROM 0 TO 1.9m
+.meas tran vprot_surge_max MAX V(vin_prot) FROM 4.9m TO 7.0m
+.meas tran vgs_q1_min MIN V(q1_g,vin_prot) FROM 3m TO 7m
+.end

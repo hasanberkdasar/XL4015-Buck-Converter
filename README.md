@@ -5,6 +5,7 @@
 [![PCB](https://img.shields.io/badge/PCB-2--Layer%20%7C%202%20oz%20Cu%20%7C%2075%C3%9735%20mm-007EC6?style=flat-square)](manufacturing/jlcpcb/XL4015_Buck_Rev2.0_Gerber_JLCPCB.zip)
 [![Verification](https://img.shields.io/badge/ERC%20%2F%20DRC-0%20Errors%20%7C%200%20Warnings-brightgreen?style=flat-square)](manufacturing/jlcpcb/Design_Rule_Check_PCB1.html)
 [![Simulation](https://img.shields.io/badge/Simulation-MATLAB%20%2F%20Simulink-0076A8?style=flat-square)](simulation/simulink/)
+[![LTspice](https://img.shields.io/badge/LTspice-Worst--Case%20%26%20Monte%20Carlo-6E40C9?style=flat-square)](simulation/ltspice/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 A compact, production-oriented **8–30 V DC to 5.00 V / 3 A continuous USB-A step-down (buck) converter** built around the **XL4015E1** (180 kHz asynchronous buck regulator), redesigned from the ground up in **Altium Designer 26** for **JLCPCB 2 oz copper SMT fabrication and assembly**.
@@ -128,6 +129,22 @@ A 100% native **MATLAB/Simulink (`R2026b`, `ode23t`, zero extra toolboxes requir
 
 ---
 
+## LTspice Worst-Case (-40..+85 °C) & Monte Carlo Analysis
+
+<p align="center">
+  <img src="docs/images/ltspice_worst_case.png" alt="XL4015E1 Buck Converter Rev 2.0 — LTspice Worst-Case & Monte Carlo" width="100%" />
+</p>
+
+Two batch SPICE decks in [`simulation/ltspice/`](simulation/ltspice/) validate extreme fault conditions and tolerance stack-ups in **LTspice 26.1.1**:
+
+- **Reverse Polarity (`-24 V`) & `+42 V` Load-Dump Surge (`-40 °C`, `+25 °C`, `+85 °C`)** ([`xl4015_protection_wc.cir`](simulation/ltspice/xl4015_protection_wc.cir)):
+  - During `-24 V` reverse input, `Q1` (`AOD409`) blocks `VIN_PROT = -0.33 nV` with only `66.8 pA` fuse current (`F1` never trips).
+  - During a `+42 V` transient surge (`> XL4015E1` `40 V` absolute max), `CR1` (`SMBJ30A`) clamps `VIN_PROT` to **`34.54 – 34.61 V`** across `-40..+85 °C`, keeping the buck IC safely within ratings while `D1` clamps `Q1` $V_{GS}$ to `-11.9 V`.
+- **100-Run Feedback Tolerance Monte Carlo** ([`xl4015_fb_montecarlo.cir`](simulation/ltspice/xl4015_fb_montecarlo.cir)):
+  - Sweeping `R2 (3.3 kΩ ±1%)`, `R3 (1.1 kΩ ±1%)`, and `V_ref (1.25 V ±1.5%)` across 100 runs yields **`V_OUT = 4.8943 – 5.1012 V`** (mean `4.9944 V`, $1\sigma = 53.2\,\text{mV}$), passing the **USB `4.75–5.25 V`** tolerance window on **100 / 100** runs.
+
+---
+
 ## Bill of Materials (BOM)
 
 All **25 populated parts** (plus 1 DNP pad `C10`) use verified LCSC/JLCPCB part numbers. See [XL4015_Buck_Rev2.0_BOM_JLCPCB.csv](manufacturing/jlcpcb/XL4015_Buck_Rev2.0_BOM_JLCPCB.csv) for direct JLCPCB upload.
@@ -205,11 +222,12 @@ Ready-to-upload production files are located in [`manufacturing/jlcpcb/`](manufa
 
 ## Repository Structure
 
-- `docs/images/` — 3D render (`pcb_3d.jpg`), 2D copper layout (`pcb_2d.jpg`), schematic (`schematic.jpg`), and Simulink results (`simulink_results.png`)
+- `docs/images/` — 3D render (`pcb_3d.jpg`), 2D copper layout (`pcb_2d.jpg`), schematic (`schematic.jpg`), Simulink results (`simulink_results.png`), and LTspice worst-case/Monte Carlo (`ltspice_worst_case.png`)
 - `hardware/v2-altium/` — Portable Altium Designer 26 project (`Buck converter xl4015.PrjPcb`, `Sheet1.SchDoc`, `PCB1.PcbDoc`) and `libraries/` (`.SchLib`, `.PcbLib`, `.IntLib`, `.step`, `.stl`)
 - `hardware/v1-kicad-legacy/` — Original KiCad 10 prototype archive (`Rev 1.0`) for comparison and reference
 - `manufacturing/jlcpcb/` — Production Gerber ZIP (`.GKO` included), JLCPCB BOM CSV, JLCPCB CPL CSV, and Altium DRC HTML report
 - `simulation/simulink/` — Native MATLAB/Simulink `180 kHz` switching model ([XL4015_Buck_Rev2.slx](simulation/simulink/XL4015_Buck_Rev2.slx)) and generator/plotting script ([build_buck_xl4015_sim.m](simulation/simulink/build_buck_xl4015_sim.m))
+- `simulation/ltspice/` — LTspice worst-case (`-24 V` RPP, `+42 V` surge), 100-run Monte Carlo `.cir` decks, and MATLAB plotting script ([plot_ltspice_xl4015.m](simulation/ltspice/plot_ltspice_xl4015.m))
 - `LICENSE` — MIT License
 
 ---

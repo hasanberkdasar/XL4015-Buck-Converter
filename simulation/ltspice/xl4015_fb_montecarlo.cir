@@ -1,0 +1,18 @@
+* XL4015 Buck Converter Rev 2.0 - 100-Run Monte Carlo Feedback Accuracy
+* Tests R2 = 3.3k +/-1%, R3 = 1.1k +/-1%, Vref = 1.25 V +/-1.5% (XL4015E1 datasheet tol)
+* Run: LTspice.exe -b xl4015_fb_montecarlo.cir
+
+.param run=1
+.param r2_val=mc(3.3k, 0.01)
+.param r3_val=mc(1.1k, 0.01)
+.param vref_val=mc(1.25, 0.015)
+
+* Closed-loop steady-state V_OUT = Vref * (1 + R2/R3)
+E_reg vout 0 VALUE={ vref_val * (1 + r2_val / r3_val) }
+R_2 vout fb {r2_val}
+R_3 fb 0 {r3_val}
+
+.step param run 1 100 1
+.op
+.meas op vout_mc PARAM V(vout)
+.end
