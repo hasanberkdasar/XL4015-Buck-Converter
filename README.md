@@ -4,6 +4,7 @@
 [![Revision](https://img.shields.io/badge/Hardware-Rev%202.0-2EA44F?style=flat-square)](manufacturing/jlcpcb/)
 [![PCB](https://img.shields.io/badge/PCB-2--Layer%20%7C%202%20oz%20Cu%20%7C%2075%C3%9735%20mm-007EC6?style=flat-square)](manufacturing/jlcpcb/XL4015_Buck_Rev2.0_Gerber_JLCPCB.zip)
 [![Verification](https://img.shields.io/badge/ERC%20%2F%20DRC-0%20Errors%20%7C%200%20Warnings-brightgreen?style=flat-square)](manufacturing/jlcpcb/Design_Rule_Check_PCB1.html)
+[![Simulation](https://img.shields.io/badge/Simulation-MATLAB%20%2F%20Simulink-0076A8?style=flat-square)](simulation/simulink/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 A compact, production-oriented **8–30 V DC to 5.00 V / 3 A continuous USB-A step-down (buck) converter** built around the **XL4015E1** (180 kHz asynchronous buck regulator), redesigned from the ground up in **Altium Designer 26** for **JLCPCB 2 oz copper SMT fabrication and assembly**.
@@ -102,6 +103,31 @@ Designed in [PCB1.PcbDoc](hardware/v2-altium/PCB1.PcbDoc) with strict switching-
 
 ---
 
+## Electrical & Control Simulation (MATLAB / Simulink)
+
+<p align="center">
+  <img src="docs/images/simulink_results.png" alt="XL4015E1 Buck Converter Rev 2.0 — Simulink Switching Simulation" width="100%" />
+</p>
+
+A 100% native **MATLAB/Simulink (`R2026b`, `ode23t`, zero extra toolboxes required)** `180 kHz` cycle-by-cycle switching model ([XL4015_Buck_Rev2.slx](simulation/simulink/XL4015_Buck_Rev2.slx)) was built and verified against the Rev 2.0 hardware parasitics:
+
+- **Modeled Power Stage & Parasitics:** `V_IN = 24.0 V`, input protection path (`F1` + `Q1 AOD409`, `70 mΩ`), `XL4015E1` switch (`50 mΩ`), `CR2` Schottky (`B560C-13-F`, `V_f = 0.50 V`, `30 mΩ`), `L1` inductor (`47 µH`, `DCR = 55 mΩ`), and `C_out = 514 µF` (`470 µF + 2× 22 µF`, `ESR_eff = 18 mΩ`).
+- **Control & Dynamic Test:** `2 ms` soft-start PID voltage loop (`R2 = 3.3 kΩ`, `R3 = 1.1 kΩ`, `k_fb = 0.25`) tested across a dynamic `0.5 A → 3.0 A` load step at `t = 10 ms`.
+
+| Simulated Metric (`V_IN = 24 V`, `f_sw = 180 kHz`) | Verified Result |
+| --- | --- |
+| **Steady-State `V_OUT` @ `0.5 A` (`8–9.8 ms`)** | **`4.9856 V`** |
+| **Steady-State `V_OUT` @ `3.0 A` (`18–19.8 ms`)** | **`4.9997 V`** |
+| **Output Voltage Ripple (p-p @ `3.0 A`)** | **`9.62 mV`** |
+| **Inductor Current Ripple (p-p @ `3.0 A`)** | **`0.519 A`** *(mean `3.003 A`)* |
+| **Startup Overshoot (`2 ms` Soft-Start)** | **`-2.1 mV`** *(no overshoot)* |
+| **Load-Step Undershoot (`0.5 A → 3.0 A`)** | **`157.0 mV`** |
+| **Simulated Conduction Efficiency @ `3.0 A`** | **`87.78%`** *(`15.00 W / 17.09 W`)* |
+
+> **Note:** The model captures conduction losses (`F1`, `Q1`, `XL4015E1`, `CR2`, `DCR`, `ESR`) and DCM/CCM switching dynamics, while omitting MOSFET switching/gate-drive and quiescent losses; real bench efficiency at `24 V → 5 V / 3 A` is expected around `83–85%`. To reproduce the model and plots locally, open [`simulation/simulink/XL4015_Buck_Rev2.slx`](simulation/simulink/XL4015_Buck_Rev2.slx) or run [`simulation/simulink/build_buck_xl4015_sim.m`](simulation/simulink/build_buck_xl4015_sim.m) in MATLAB.
+
+---
+
 ## Bill of Materials (BOM)
 
 All **25 populated parts** (plus 1 DNP pad `C10`) use verified LCSC/JLCPCB part numbers. See [XL4015_Buck_Rev2.0_BOM_JLCPCB.csv](manufacturing/jlcpcb/XL4015_Buck_Rev2.0_BOM_JLCPCB.csv) for direct JLCPCB upload.
@@ -179,10 +205,11 @@ Ready-to-upload production files are located in [`manufacturing/jlcpcb/`](manufa
 
 ## Repository Structure
 
-- `docs/images/` — 3D render (`pcb_3d.jpg`), 2D copper layout (`pcb_2d.jpg`), and block schematic (`schematic.jpg`)
+- `docs/images/` — 3D render (`pcb_3d.jpg`), 2D copper layout (`pcb_2d.jpg`), schematic (`schematic.jpg`), and Simulink results (`simulink_results.png`)
 - `hardware/v2-altium/` — Portable Altium Designer 26 project (`Buck converter xl4015.PrjPcb`, `Sheet1.SchDoc`, `PCB1.PcbDoc`) and `libraries/` (`.SchLib`, `.PcbLib`, `.IntLib`, `.step`, `.stl`)
 - `hardware/v1-kicad-legacy/` — Original KiCad 10 prototype archive (`Rev 1.0`) for comparison and reference
 - `manufacturing/jlcpcb/` — Production Gerber ZIP (`.GKO` included), JLCPCB BOM CSV, JLCPCB CPL CSV, and Altium DRC HTML report
+- `simulation/simulink/` — Native MATLAB/Simulink `180 kHz` switching model ([XL4015_Buck_Rev2.slx](simulation/simulink/XL4015_Buck_Rev2.slx)) and generator/plotting script ([build_buck_xl4015_sim.m](simulation/simulink/build_buck_xl4015_sim.m))
 - `LICENSE` — MIT License
 
 ---
